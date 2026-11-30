@@ -17,7 +17,12 @@ export class Room {
       return new Response(null, { status: 101, webSocket: client });
     }
     const id = ++this.seq;
-    const p = { id, ws, name: 'P' + id, score: 0, alive: true, dead: 0 };
+    // URLから受け取ったプレイヤー名を使用。空欄・制御文字は除去する。
+    const requestedName = (new URL(req.url).searchParams.get('name') || '')
+      .replace(/[\u0000-\u001f\u007f]/g, '')
+      .trim()
+      .slice(0, 12);
+    const p = { id, ws, name: requestedName || ('プレイヤー' + id), score: 0, alive: true, dead: 0 };
     this.pl.set(id, p);
     if (!this.host) this.host = id;
     ws.addEventListener('message', (e) => this.msg(p, e.data));
