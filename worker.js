@@ -1,10 +1,12 @@
 // 1ルーム = 1 Durable Object。WebSocketで参加者をつなぎ、スコアを中継して勝敗を判定する。
 const MAX = 4;
+const ROOMS = ['ROOM1', 'ROOM2', 'ROOM3', 'ROOM4', 'ROOM5']; // ロビーに常時表示する公開ルーム
 
 export class Room {
   constructor() { this.pl = new Map(); this.phase = 'lobby'; this.host = 0; this.seq = 0; this.n = 0; }
 
   async fetch(req) {
+    if (new URL(req.url).pathname === '/info') return Response.json({ n: this.pl.size, phase: this.phase });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket only', { status: 426 });
     const pair = new WebSocketPair();
     const client = pair[0], ws = pair[1];
@@ -82,6 +84,15 @@ export default {
       const room = (url.searchParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
       if (!room) return new Response('room required', { status: 400 });
       return env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
+    }
+    if (url.pathname === '/rooms') {
+      const list = await Promise.all(ROOMS.map(async (name) => {
+        try {
+          const r = await env.ROOM.get(env.ROOM.idFromName(name)).fetch('https://room/info');
+          return { name, ...(await r.json()), max: MAX };
+        } catch (e) { return { name, n: 0, phase: 'lobby', max: MAX }; }
+      }));
+      return Response.json(list, { headers: { 'cache-control': 'no-store' } });
     }
     return env.ASSETS.fetch(req);
   },
