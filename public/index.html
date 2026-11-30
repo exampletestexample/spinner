@@ -11,7 +11,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;justify-content:space-between;padding:14px 18px;pointer-events:none;font-size:15px;color:var(--dim)}
 #hud b{display:block;font-size:34px;color:var(--ink);font-weight:700;letter-spacing:.02em}
 #combo{position:fixed;top:30%;left:0;right:0;text-align:center;font-size:28px;font-weight:700;color:var(--cy);opacity:0;transition:opacity .25s;pointer-events:none}
-#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(7,6,15,.78);text-align:center;padding:24px}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;background:rgba(7,6,15,.78);text-align:center;padding: max(24px, 7vh) 24px 32px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;}
 #ov h1{margin:0;font-size:clamp(42px,11vw,92px);line-height:.95;font-weight:800;letter-spacing:-.02em;color:var(--ink);text-shadow:0 0 28px var(--mg)}
 #ov p{margin:0;max-width:30em;color:var(--dim);line-height:1.7}
 #go{margin-top:8px;font:inherit;font-size:20px;font-weight:700;padding:14px 38px;border:2px solid var(--cy);background:transparent;color:var(--cy);border-radius:999px;cursor:pointer}
@@ -215,10 +215,10 @@ function onMsg(m){
 $('vsb').onclick=()=>joinRoom($('rm').value);
 $('vst').onclick=()=>send({t:'start'});
 $('lv').onclick=leave;
-$('cp').onclick=()=>{try{navigator.clipboard.writeText(location.origin+location.pathname+'?room='+net.room);$('cp').textContent='コピーしました'}catch(e){}};
+$('cp').onclick=async()=>{const url=location.origin+location.pathname+'?room='+encodeURIComponent(net.room);try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url)}else{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('copy failed')}$('cp').textContent='リンクをコピーしました';$('note').textContent='招待リンクを友だちに送ってください'}catch(e){$('cp').textContent='コピーできません';$('note').textContent='リンクを手動でコピーしてください：'+url}};
 addEventListener('pointerdown',()=>{if(ac&&ac.state==='suspended')ac.resume()});
 try{$('nm').value=localStorage.getItem('spin-name')||''}catch(e){}
-{const q=new URLSearchParams(location.search).get('room');if(q)$('rm').value=q.toUpperCase()}
+{const q=new URLSearchParams(location.search).get('room');if(q){const room=q.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);if(room){$('rm').value=room;setTimeout(()=>joinRoom(room),250)}}}
 
 async function loadRooms(){
   if(net.on||document.hidden||$('ov').style.display==='none')return;
