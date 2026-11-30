@@ -11,8 +11,8 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;justify-content:space-between;padding:14px 18px;pointer-events:none;font-size:15px;color:var(--dim)}
 #hud b{display:block;font-size:34px;color:var(--ink);font-weight:700;letter-spacing:.02em}
 #combo{position:fixed;top:30%;left:0;right:0;text-align:center;font-size:28px;font-weight:700;color:var(--cy);opacity:0;transition:opacity .25s;pointer-events:none}
-#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;background:rgba(7,6,15,.78);text-align:center;padding: max(24px, 7vh) 24px 32px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;}
-#ov h1{margin:0;font-size:clamp(42px,11vw,92px);line-height:.95;font-weight:800;letter-spacing:-.02em;color:var(--ink);text-shadow:0 0 28px var(--mg)}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;background:rgba(7,6,15,.78);text-align:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 24px;box-sizing:border-box}
+#ov h1{margin:0;font-size:clamp(34px,9vw,72px);line-height:.95;font-weight:800;letter-spacing:-.02em;color:var(--ink);text-shadow:0 0 28px var(--mg)}
 #ov p{margin:0;max-width:30em;color:var(--dim);line-height:1.7}
 #go{margin-top:8px;font:inherit;font-size:20px;font-weight:700;padding:14px 38px;border:2px solid var(--cy);background:transparent;color:var(--cy);border-radius:999px;cursor:pointer}
 #go:hover,#go:focus-visible{background:var(--cy);color:var(--bg);outline:none}
@@ -31,6 +31,15 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #rooms{display:flex;flex-direction:column;gap:6px;width:min(340px,86vw)}
 #rooms .rm{display:flex;justify-content:space-between;gap:12px;width:100%}
 #rooms .rm:not(:disabled):hover{border-color:var(--cy);color:var(--cy)}
+#ov::before,#ov::after{content:"";margin:auto}
+#rooms .rm{padding:7px 16px}
+#clog{width:min(340px,86vw);height:96px;overflow-y:auto;text-align:left;font-size:13px;line-height:1.5;border:1px solid #2a2160;border-radius:10px;padding:6px 10px;box-sizing:border-box;color:var(--ink)}
+#cr{display:flex;gap:6px;width:min(340px,86vw)}
+#ci,#gi{font:inherit;font-size:15px;flex:1;min-width:0;padding:8px 12px;background:transparent;color:var(--ink);border:1px solid var(--dim);border-radius:10px;user-select:text;-webkit-user-select:text}
+#live{position:fixed;left:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:min(320px,60vw);font-size:13px;line-height:1.5;text-align:left;pointer-events:none;text-shadow:0 0 6px #000}
+#gbar{position:fixed;left:68px;right:110px;bottom:calc(26px + env(safe-area-inset-bottom,0px));display:none}
+#gbar input{width:100%;box-sizing:border-box}
+#cbtn{position:fixed;left:12px;bottom:calc(22px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:1px solid var(--dim);background:rgba(255,255,255,.06);color:var(--ink);font-size:20px;display:none}
 </style>
 </head>
 <body>
@@ -40,6 +49,9 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 <div id="vs"></div>
 <div id="cd"></div>
 <button id="flip">FLIP</button>
+<div id="live"></div>
+<div id="gbar"><input id="gi" maxlength="100" placeholder="Enterで送信 / Escで閉じる" autocomplete="off"></div>
+<button id="cbtn">💬</button>
 <div id="ov">
 <h1>SPIN<br>TUNNEL</h1>
 <p id="msg">トンネルの内側を走り抜けろ。赤いブロックをよけて、青い光を集めよう。<br>← → / A D で回転、Space で反対側へフリップ。スマホは画面の左右をタッチ、FLIPボタンで反転。</p>
@@ -48,7 +60,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 <input id="nm" maxlength="12" placeholder="ユーザー名（対戦で表示）" autocomplete="off">
 <div id="rooms"></div>
 <div id="join" style="display:flex;gap:8px;align-items:center"><input id="rm" maxlength="8" placeholder="ルーム名" autocomplete="off"><button class="sub" id="vsb">対戦する</button></div>
-<div id="lob"><div id="rc"></div><ol id="pl"></ol><button class="sub" id="vst">対戦スタート</button><button class="sub" id="cp">リンクをコピー</button><button class="sub" id="lv">ルームを出る</button></div>
+<div id="lob"><div id="rc"></div><ol id="pl"></ol><div id="clog"></div><div id="cr"><input id="ci" maxlength="100" placeholder="メッセージ" autocomplete="off"><button class="sub" id="cs">送信</button></div><button class="sub" id="vst">対戦スタート</button><button class="sub" id="cp">リンクをコピー</button><button class="sub" id="lv">ルームを出る</button></div>
 </div>
 <div id="note"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -142,7 +154,16 @@ function die(){
 function flip(){if(st!=='play'||flipCd>0)return;flipLeft=.16;flipCd=.9;beep(300,.1,'triangle')}
 
 $('go').onclick=()=>start();$('flip').addEventListener('pointerdown',e=>{e.stopPropagation();flip()});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.code==='Enter'&&e.target.id==='rm')joinRoom($('rm').value);return}keys[e.code]=1;if(e.code==='Space'){e.preventDefault();flip()}if(e.code==='Enter'&&st!=='play'&&!net.on)start()});
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'){
+    const id=e.target.id;
+    if(e.code==='Enter'){if(id==='rm')joinRoom($('rm').value);else if(id==='ci')sendChat(e.target);else if(id==='gi'){sendChat(e.target);closeG()}}
+    else if(e.code==='Escape'&&id==='gi')closeG();
+    return}
+  keys[e.code]=1;
+  if(e.code==='Space'){e.preventDefault();flip()}
+  if(e.code==='Enter'){if(net.on&&$('ov').style.display==='none')openG();else if(st!=='play'&&!net.on)start()}
+});
 addEventListener('keyup',e=>keys[e.code]=0);
 cv.addEventListener('pointerdown',e=>{touch=e.clientX<innerWidth/2?-1:1});
 addEventListener('pointerup',()=>touch=0);
@@ -164,29 +185,30 @@ function renderLobby(){
   $('vst').textContent=net.players.length<2?'2人以上で開始できます':'対戦スタート';
 }
 function openLobby(){
-  $('join').style.display='none';$('go').style.display='none';$('rooms').style.display='none';$('nm').style.display='none';$('lob').style.display='flex';
+  $('join').style.display='none';$('go').style.display='none';$('rooms').style.display='none';$('nm').style.display='none';$('cbtn').style.display='none';closeG();$('lob').style.display='flex';
   $('ov').querySelector('h1').innerHTML='ROOM';
   $('msg').textContent='ルーム名かリンクを友だちに送ろう。全員が同じコースを走り、最後まで生き残って高得点を取った人の勝ち。';
   renderLobby();$('ov').style.display='flex';
 }
 function leave(){
   const w=net.ws;net.ws=null;net.on=false;if(w)try{w.close()}catch(e){}
-  st='idle';reset();note('');$('vs').innerHTML='';$('res').innerHTML='';$('cd').style.display='none';
+  st='idle';reset();note('');$('vs').innerHTML='';chat.length=0;renderChat();$('cbtn').style.display='none';closeG();$('res').innerHTML='';$('cd').style.display='none';
   $('lob').style.display='none';$('join').style.display='flex';$('go').style.display='';$('rooms').style.display='';$('nm').style.display='';
   $('ov').querySelector('h1').innerHTML='SPIN<br>TUNNEL';$('msg').innerHTML=MSG0;$('go').textContent='ひとりで遊ぶ';$('ov').style.display='flex';loadRooms();
 }
 function joinRoom(room){
+  if(net.on)return;
   room=(room||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8)||Math.random().toString(36).slice(2,6).toUpperCase();
   if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   const nm=$('nm').value.trim().slice(0,12);try{localStorage.setItem('spin-name',nm)}catch(e){}
   const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?room='+room+'&name='+encodeURIComponent(nm));
   net.ws=ws;net.on=true;net.room=room;net.players=[];note('接続中…');
-  ws.onopen=()=>{note('');openLobby()};
+  let opened=false;ws.onopen=()=>{opened=true;note('');openLobby()};
   ws.onmessage=e=>onMsg(JSON.parse(e.data));
-  ws.onclose=()=>{if(net.ws===ws){leave();note('接続できませんでした。もう一度試してください')}};
+  ws.onclose=()=>{if(net.ws===ws){leave();note(opened?'接続が切れました':'接続できませんでした。もう一度試してください')}};
 }
 function countdown(seed){
-  $('ov').style.display='none';$('res').innerHTML='';reset();st='cd';
+  $('ov').style.display='none';$('res').innerHTML='';$('cbtn').style.display='block';reset();st='cd';
   let n=3;const cd=$('cd');cd.style.display='flex';
   (function tick(){
     if(!net.on)return;
@@ -201,6 +223,22 @@ function finish(m){
   $('res').innerHTML=(i===0?'<b style="color:var(--cy);font-size:30px">勝利！</b>':'<b style="font-size:26px">'+(i+1)+'位</b>')+'<br>'+m.ranking.map((r,k)=>(k+1)+'. '+esc(r.name)+'　'+r.score).join('<br>');
   openLobby();
 }
+// ---- chat ----
+const chat=[];
+function renderChat(){
+  const row=c=>'<div><b style="color:'+(c.id===net.me?'var(--cy)':'var(--mg)')+'">'+esc(c.n)+'</b> '+esc(c.x)+'</div>';
+  const lg=$('clog');lg.innerHTML=chat.map(row).join('');lg.scrollTop=lg.scrollHeight;
+  const now=Date.now();
+  $('live').innerHTML=$('ov').style.display==='none'?chat.filter(c=>now-c.at<8000).slice(-4).map(row).join(''):'';
+}
+function addChat(m,at){chat.push({id:m.id,n:m.name,x:m.text,at});if(chat.length>30)chat.shift();renderChat()}
+function sendChat(el){const x=el.value.trim();if(x)send({t:'chat',text:x});el.value=''}
+function openG(){$('gbar').style.display='block';$('gi').focus()}
+function closeG(){$('gbar').style.display='none';$('gi').blur()}
+$('cs').onclick=()=>sendChat($('ci'));
+$('cbtn').onclick=()=>{$('gbar').style.display==='block'?closeG():openG()};
+setInterval(()=>{if(net.on&&chat.length)renderChat()},1000);
+setInterval(()=>{if(net.on)send({t:'ping'})},20000);
 function onMsg(m){
   if(m.t==='room'){
     Object.assign(net,{me:m.you,host:m.host,phase:m.phase,players:m.players});
@@ -208,17 +246,19 @@ function onMsg(m){
     renderLobby();renderVS();
   }else if(m.t==='p'){
     const p=net.players.find(p=>p.id===m.id);if(p){p.score=m.score;if(m.dead)p.alive=false}renderVS();
-  }else if(m.t==='start')countdown(m.seed);
+  }else if(m.t==='chat')addChat(m,Date.now());
+  else if(m.t==='hist'){chat.length=0;m.log.forEach(c=>addChat(c,0))}
+  else if(m.t==='start')countdown(m.seed);
   else if(m.t==='result')finish(m);
   else if(m.t==='err'){leave();note(m.msg)}
 }
 $('vsb').onclick=()=>joinRoom($('rm').value);
 $('vst').onclick=()=>send({t:'start'});
 $('lv').onclick=leave;
-$('cp').onclick=async()=>{const url=location.origin+location.pathname+'?room='+encodeURIComponent(net.room);try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url)}else{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('copy failed')}$('cp').textContent='リンクをコピーしました';$('note').textContent='招待リンクを友だちに送ってください'}catch(e){$('cp').textContent='コピーできません';$('note').textContent='リンクを手動でコピーしてください：'+url}};
+$('cp').onclick=()=>{try{navigator.clipboard.writeText(location.origin+location.pathname+'?room='+net.room);$('cp').textContent='コピーしました'}catch(e){}};
 addEventListener('pointerdown',()=>{if(ac&&ac.state==='suspended')ac.resume()});
 try{$('nm').value=localStorage.getItem('spin-name')||''}catch(e){}
-{const q=new URLSearchParams(location.search).get('room');if(q){const room=q.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);if(room){$('rm').value=room;setTimeout(()=>joinRoom(room),250)}}}
+{const q=new URLSearchParams(location.search).get('room');if(q)$('rm').value=q.toUpperCase()}
 
 async function loadRooms(){
   if(net.on||document.hidden||$('ov').style.display==='none')return;
